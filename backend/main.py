@@ -1,6 +1,7 @@
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from database import engine, get_db
+from auth import hash_password
 
 import models
 import schemas
@@ -93,3 +94,32 @@ def get_product(
         return {"message": "상품을 찾을 수 없습니다."}
 
     return db_product
+
+@app.post("/register", status_code=201)
+def register_user(user: schemas.UserCreate, db = Depends(get_db)):
+
+    existing_user = db.query(models.User).filter(
+        models.User.email == user.email
+    ).first()
+
+    if existing_user:
+        raise HTTPException(
+            status_code=409,
+            detail="이미 가입된 이메일입니다."
+        )
+
+    new_user = models.User(
+        email=user.email,
+        hashed_password=hash_password(user.password),
+        role="user"
+    )
+
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
+
+    return {
+        "message": "회원가입이 완료되었습니다.",
+        "id": new_user.id,
+        "email": new_user.email
+    }

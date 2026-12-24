@@ -10,3 +10,6 @@ class ProductUpdate(BaseModel):
     price: int
     category: str
 
+class UserCreate(BaseModel):
+    email: str
+    password: str
