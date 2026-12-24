@@ -1,7 +1,10 @@
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from database import engine, get_db
-from auth import hash_password
+from auth import hash_password, verify_password, create_access_token
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from jwt.exceptions import InvalidTokenError
+from auth import decode_access_token
 
 import models
 import schemas
@@ -10,6 +13,8 @@ from database import engine
 models.Base.metadata.create_all(bind=engine)
 
 app = FastAPI()
+
+security = HTTPBearer(auto_error=False)
 
 app.add_middleware(
     CORSMiddleware,
@@ -23,13 +28,54 @@ app.add_middleware(
 def read_root():
     return {"message": "Hello, FastAPI!"}
 
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    db = Depends(get_db)
+):
+    if credentials is None:
+        raise HTTPException(
+            status_code=401,
+            detail="로그인이 필요합니다."
+        )
+
+    try:
+        payload = decode_access_token(credentials.credentials)
+        user_id = int(payload["sub"])
+
+    except (InvalidTokenError, ValueError, KeyError):
+        raise HTTPException(
+            status_code=401,
+            detail="유효하지 않은 토큰입니다."
+        )
+
+    user = db.query(models.User).filter(
+        models.User.id == user_id
+    ).first()
+
+    if user is None:
+        raise HTTPException(
+            status_code=401,
+            detail="사용자를 찾을 수 없습니다."
+        )
+
+    return user
+
+def require_admin(user = Depends(get_current_user)):
+    if user.role != "admin":
+        raise HTTPException(
+            status_code=403,
+            detail="관리자 권한이 필요합니다."
+        )
+
+    return user
+
 @app.get("/products")
 def get_products(db = Depends(get_db)):
     products = db.query(models.Product).all()
     
     return products
 
-@app.post("/products")
+@app.post("/products", dependencies=[Depends(require_admin)])
 def create_product(product: schemas.ProductCreate, db = Depends(get_db)):
     new_product = models.Product(
         name=product.name,
@@ -42,7 +88,7 @@ def create_product(product: schemas.ProductCreate, db = Depends(get_db)):
 
     return new_product
 
-@app.put("/products/{product_id}")
+@app.put("/products/{product_id}", dependencies=[Depends(require_admin)])
 def update_product(
     product_id: int,
     product: schemas.ProductUpdate,
@@ -64,7 +110,7 @@ def update_product(
 
     return db_product
 
-@app.delete("/products/{product_id}")
+@app.delete("/products/{product_id}", dependencies=[Depends(require_admin)])
 def delete_product(
     product_id: int,
     db = Depends(get_db)
@@ -122,4 +168,25 @@ def register_user(user: schemas.UserCreate, db = Depends(get_db)):
         "message": "회원가입이 완료되었습니다.",
         "id": new_user.id,
         "email": new_user.email
+    }
+
+@app.post("/login")
+def login_user(user: schemas.UserLogin, db = Depends(get_db)):
+    db_user = db.query(models.User).filter(
+        models.User.email == user.email
+    ).first()
+
+    if not db_user or not verify_password(
+        user.password, db_user.hashed_password
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="이메일 또는 비밀번호가 올바르지 않습니다."
+        )
+
+    access_token = create_access_token(db_user.id)
+
+    return {
+        "access_token": access_token,
+        "token_type": "bearer"
     }
