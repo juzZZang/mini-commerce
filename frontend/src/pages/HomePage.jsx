@@ -1,10 +1,15 @@
+import { useEffect, useState} from "react";
+import { useNavigate } from "react-router-dom";
+
 function HomePage() {
-    const products = [
-        { id: 1, name: "Classic Sneakers", price: "89000원"},
-        { id: 2, name: "Minimal Hoodie", price: "59000원"},
-        { id: 3, name: "Daily Backpack", price: "49000원"},
-        { id: 4, name: "Smart Watch", price: "129000원"},
-    ];
+    const navigate = useNavigate();
+    const [products, setProducts] = useState([]);
+
+    useEffect(() => {
+        fetch("http://localhost:8000/products")
+            .then((response) => response.json())
+            .then((data) => setProducts(data));
+    }, []);
 
     return (
         <section className="space-y-10">
@@ -45,8 +50,11 @@ function HomePage() {
                         <div key={product.id} className="rounded-2xl bg-white p-5 shadow-sm">
                             <div className="mb-4 h-40 rounded-xl bg-gray-100"></div>
                             <h3 className="text-lg font-semibold">{product.name}</h3>
-                            <p className="mt-2 text-gray-600">{product.price}</p>
-                            <button className="mt-4 w-full rounded-xl border px-4 py-2">
+                            <p className="mt-2 text-gray-600">{product.price}원</p>
+                            <button
+                                onClick={() => navigate(`/products/${product.id}`)} 
+                                className="mt-4 w-full rounded-xl border px-4 py-2"
+                            >
                                 자세히 보기
                             </button>
                         </div>
