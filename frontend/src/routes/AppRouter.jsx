@@ -5,6 +5,7 @@ import SearchPage from "../pages/SearchPage";
 import MyPage from "../pages/MyPage";
 import MainLayout from "../layouts/MainLayout";
 import ProductDetailPage from "../pages/ProductDetailPage";
+import ProductCreatePage from "../pages/ProductCreatePage";
 
 function AppRouter() {
     return (
@@ -16,6 +17,7 @@ function AppRouter() {
                     <Route path="/search" element={<SearchPage />} />
                     <Route path="/mypage" element={<MyPage />} />
                     <Route path="/products/:productId" element={<ProductDetailPage />} />
+                    <Route path="/products/create" element={<ProductCreatePage />} />
                 </Routes>
             </MainLayout>
         </BrowserRouter>
