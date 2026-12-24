@@ -16,6 +16,25 @@ function ProductDetailPage() {
         return <div>상품을 불러오는 중...</div>;
     }
 
+    const handleDelete = async () => {
+        if (!window.confirm("정말 삭제하시겠습니까?")) {
+            return;
+        }
+
+        const response = await fetch(`http://127.0.0.1:8000/products/${productId}`, 
+            {
+                method: "DELETE"
+            }
+        );
+
+        if (response.ok) {
+            alert("상품이 삭제되었습니다.");
+            navigate("/");
+        } else {
+            alert("상품 삭제에 실패했습니다.");
+        }
+    };
+
     return (
         <div>
             <h1>{product.name}</h1>
@@ -26,6 +45,12 @@ function ProductDetailPage() {
                 className="mt-4 rounded-xl bg-black px-5 py-3 text-white"
             >
                 상품 수정
+            </button>
+            <button
+                onClick={handleDelete}
+                className="mt-3 ml-4 rounded-xl bg-red-600 px-5 py-3 text-white"
+            >
+                상품 삭제
             </button>
         </div>
     );
