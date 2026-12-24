@@ -6,6 +6,7 @@ import MyPage from "../pages/MyPage";
 import MainLayout from "../layouts/MainLayout";
 import ProductDetailPage from "../pages/ProductDetailPage";
 import ProductCreatePage from "../pages/ProductCreatePage";
+import ProductUpdatePage from "../pages/ProductUpdatePage";
 
 function AppRouter() {
     return (
@@ -18,6 +19,7 @@ function AppRouter() {
                     <Route path="/mypage" element={<MyPage />} />
                     <Route path="/products/:productId" element={<ProductDetailPage />} />
                     <Route path="/products/create" element={<ProductCreatePage />} />
+                    <Route path="/products/:productId/edit" element={<ProductUpdatePage />} />
                 </Routes>
             </MainLayout>
         </BrowserRouter>
